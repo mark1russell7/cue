@@ -1,5 +1,12 @@
 # Change history
 
+## 2.1.5
+
+### Patch Changes
+
+- 014168e: An automated dependency update changes the shipped files, so this PATCH ships them.
+- 14fd065: An automated dependency update changes the shipped files, so this PATCH ships them.
+
 ## 2.1.4
 
 PATCH: each entry of `exports` of the package has the condition `default` too, and the dev dependencies are current. No API changes.
