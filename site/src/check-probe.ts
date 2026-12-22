@@ -39,6 +39,18 @@ openTab("package.json");
 check("the feature test changes the typecheck script", await until(() => code().includes("tsc -p tsconfig.test.json")), code().slice(0, 300));
 check("the test script shows vitest and test", tagsOf('"test":') === "vitest test", tagsOf('"test":'));
 
+// The left and right arrows move the open tab and the focus. The choice goes around at each end.
+const press = (target: string, key: string) => $(target)?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const openFile = () => $('#tabs [aria-selected="true"]')?.dataset["file"];
+openTab(tabs()[0]!);
+press("#tabs", "ArrowLeft");
+check("the left arrow goes from the first tab to the last", openFile() === tabs().at(-1) && (document.activeElement as HTMLElement | null)?.dataset["file"] === openFile(), openFile());
+press("#tabs", "ArrowRight");
+check("the right arrow goes back to the first tab", openFile() === tabs()[0], openFile());
+press("#tabs", "ArrowDown");
+check("the down arrow does not change the tab", openFile() === tabs()[0], openFile());
+openTab("package.json");
+
 const diff = $("#diff") as HTMLSelectElement | null;
 if (diff) {
   diff.value = "vite";

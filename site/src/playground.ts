@@ -1,6 +1,6 @@
 // The playground: the presets and the features, the files with the feature of each line, the diff of one feature,
 // and the merge into an existing package.json.
-import { byId, copyText, h } from "@mark1russell7/site-pages/chrome";
+import { byId, copyText, h, rovingIndex } from "@mark1russell7/site-pages/chrome";
 import { resolveFeatures, type PackageJson } from "@mark1russell7/cue/core";
 import { DATA } from "./data.ts";
 import { BASE, commandsOf, featureDiff, filesOf, INPUT_FILE, needs, tagged, YOURS, type DiffLine, type TaggedLine } from "./model.ts";
@@ -215,11 +215,10 @@ export class Playground {
       }),
     );
     tabs.onkeydown = (event: KeyboardEvent) => {
-      const step = ({ ArrowRight: 1, ArrowLeft: -1 } as Record<string, number>)[event.key];
-      if (step === undefined) return;
+      const next = rovingIndex(event.key, names.indexOf(this.file), names.length, "horizontal");
+      if (next === undefined) return;
       event.preventDefault();
-      const index = names.indexOf(this.file);
-      this.file = names[(index + step + names.length) % names.length]!;
+      this.file = names[next]!;
       this.render();
       tabs.querySelector<HTMLButtonElement>(`[data-file="${CSS.escape(this.file)}"]`)?.focus();
     };
