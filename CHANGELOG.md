@@ -1,5 +1,11 @@
 # Change history
 
+## 2.1.7
+
+### Patch Changes
+
+- 75b6a4f: The package is built with TypeScript 7. The API is the same.
+
 ## 2.1.6
 
 ### Patch Changes
