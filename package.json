@@ -89,7 +89,7 @@
     "access": "public",
     "provenance": true
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@12.24.0",
   "engines": {
     "node": ">=22"
   },
@@ -99,7 +99,7 @@
     "@mark1russell7/conventions": "^0.70.0",
     "@types/node": "^26.0.0",
     "@vitest/coverage-v8": "^5.0.3",
-    "typescript": "^5.9.3"
+    "typescript": "^7.0.0"
   },
   "scripts": {
     "build": "tsc -b",
