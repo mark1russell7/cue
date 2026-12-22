@@ -114,13 +114,13 @@
   "conventions": {
     "rules": {
       "typed-scripts": {
-        "ignore": [
+        "generated": [
           "dist/**"
         ],
         "reason": "dist/ is the build output of src/, which is TypeScript. Git keeps dist/, because other repositories install this package from git."
       },
       "no-build-output": {
-        "ignore": [
+        "generated": [
           "dist/**"
         ],
         "reason": "dist/ is the build output of src/. Git keeps dist/, because other repositories install this package from git."
