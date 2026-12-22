@@ -4,6 +4,7 @@ import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createPrinter } from '@mark1russell7/text/print';
 import { readFeatures, resolveFeatures as resolveManifestFeatures, type FeaturesManifest } from './features.js';
 import { cueEvalArgs, cueFiles, cueTargets, dependenciesJsonText, generateFiles, type CueTarget } from './core.js';
 import { linkCuePackage, mergePackageJson, tsconfigPresetOf, type PackageJson } from './generate.js';
@@ -23,13 +24,18 @@ interface ParsedArgs {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(__dirname, '..');
 
+// The output for a person: the results go to stdout, and the errors go to stderr. The printer hides each token.
+const print = createPrinter({ out: process.stdout, err: process.stderr });
+// A reader can close its pipe early (`cue-config help | head -1`). The command then ends its work, with no stack trace.
+for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
+
 // ============================================================================
 // Core Functions
 // ============================================================================
 
 function loadFeatures(): FeaturesManifest {
   if (!existsSync(resolve(packageRoot, 'features.json'))) {
-    console.error('Error: features.json not found in package');
+    print.error('Error: features.json not found in package');
     process.exit(1);
   }
   return readFeatures();
@@ -47,7 +53,7 @@ function loadDependencies(projectPath: string = '.'): string[] | null {
   if (content.dependencies && Array.isArray(content.dependencies)) {
     return content.dependencies;
   }
-  console.error('dependencies.json must have a "dependencies" array');
+  print.error('dependencies.json must have a "dependencies" array');
   process.exit(1);
 }
 
@@ -66,7 +72,7 @@ function loadPackageJson(projectPath: string = '.'): PackageJson | null {
 // Flood-fill resolve all transitive dependencies
 function resolveFeatures(requested: string[], manifest: FeaturesManifest): string[] {
   return resolveManifestFeatures(requested, manifest, (feature) => {
-    console.error(`Warning: Unknown feature '${feature}'`);
+    print.error(`Warning: Unknown feature '${feature}'`);
   });
 }
 
@@ -79,8 +85,8 @@ function checkCue(): boolean {
     execSync('cue version', { stdio: 'ignore' });
     return true;
   } catch {
-    console.error('Error: CUE is not installed.');
-    console.error('Install from: https://cuelang.org/docs/install/');
+    print.error('Error: CUE is not installed.');
+    print.error('Install from: https://cuelang.org/docs/install/');
     return false;
   }
 }
@@ -97,8 +103,8 @@ function evalCue(resolvedFeatures: string[], target: CueTarget, what: string): u
   });
 
   if (result.status !== 0) {
-    console.error(`CUE evaluation failed for ${what}:`);
-    console.error(result.stderr);
+    print.error(`CUE evaluation failed for ${what}:`);
+    print.error(result.stderr);
     process.exit(1);
   }
 
@@ -115,7 +121,7 @@ function generatePackageJson(resolvedFeatures: string[], existingPkg: PackageJso
 // ============================================================================
 
 function usage(): void {
-  console.log(`Usage: cue-config <command> [options]
+  print.line(`Usage: cue-config <command> [options]
 
 Commands:
   init [--preset NAME]     Initialize dependencies.json
@@ -169,16 +175,16 @@ function init(args: string[]): void {
 
   const preset = Object.hasOwn(manifest.presets, presetName) ? manifest.presets[presetName] : undefined;
   if (!preset) {
-    console.error(`Unknown preset: ${presetName}`);
-    console.error(`Available presets: ${Object.keys(manifest.presets).join(', ')}`);
+    print.error(`Unknown preset: ${presetName}`);
+    print.error(`Available presets: ${Object.keys(manifest.presets).join(', ')}`);
     process.exit(1);
   }
 
   if (existsSync('dependencies.json') && !parsed['force']) {
-    console.log('dependencies.json already exists (use --force to overwrite)');
+    print.line('dependencies.json already exists (use --force to overwrite)');
   } else {
     saveDependencies(preset);
-    console.log(`Created dependencies.json with preset '${presetName}'`);
+    print.line(`Created dependencies.json with preset '${presetName}'`);
   }
 
   if (!existsSync('src')) {
@@ -186,10 +192,10 @@ function init(args: string[]): void {
   }
   if (!existsSync('src/index.ts')) {
     writeFileSync('src/index.ts', '// Entry point\nexport {};\n');
-    console.log('Created src/index.ts');
+    print.line('Created src/index.ts');
   }
 
-  console.log(`
+  print.line(`
 Next steps:
   1. Run: npx cue-config generate
   2. Run: npm install
@@ -199,50 +205,50 @@ Next steps:
 function add(args: string[]): void {
   const feature = args[0];
   if (!feature) {
-    console.error('Usage: cue-config add <feature>');
+    print.error('Usage: cue-config add <feature>');
     process.exit(1);
   }
 
   const manifest = loadFeatures();
   if (!Object.hasOwn(manifest.features, feature)) {
-    console.error(`Unknown feature: ${feature}`);
-    console.error(`Available: ${Object.keys(manifest.features).join(', ')}`);
+    print.error(`Unknown feature: ${feature}`);
+    print.error(`Available: ${Object.keys(manifest.features).join(', ')}`);
     process.exit(1);
   }
 
   const deps = loadDependencies() ?? [];
   if (deps.includes(feature)) {
-    console.log(`Feature '${feature}' is already in dependencies`);
+    print.line(`Feature '${feature}' is already in dependencies`);
     return;
   }
 
   deps.push(feature);
   saveDependencies(deps);
-  console.log(`Added '${feature}' to dependencies.json`);
+  print.line(`Added '${feature}' to dependencies.json`);
 }
 
 function remove(args: string[]): void {
   const feature = args[0];
   if (!feature) {
-    console.error('Usage: cue-config remove <feature>');
+    print.error('Usage: cue-config remove <feature>');
     process.exit(1);
   }
 
   const deps = loadDependencies();
   if (!deps) {
-    console.error('No dependencies.json found');
+    print.error('No dependencies.json found');
     process.exit(1);
   }
 
   const idx = deps.indexOf(feature);
   if (idx === -1) {
-    console.log(`Feature '${feature}' is not in dependencies`);
+    print.line(`Feature '${feature}' is not in dependencies`);
     return;
   }
 
   deps.splice(idx, 1);
   saveDependencies(deps);
-  console.log(`Removed '${feature}' from dependencies.json`);
+  print.line(`Removed '${feature}' from dependencies.json`);
 }
 
 function generate(): void {
@@ -252,12 +258,12 @@ function generate(): void {
   const deps = loadDependencies();
 
   if (!deps) {
-    console.error('No dependencies.json found. Run: npx cue-config init');
+    print.error('No dependencies.json found. Run: npx cue-config init');
     process.exit(1);
   }
 
   const resolvedFeatures = resolveFeatures(deps, manifest);
-  console.log(`Resolved features: ${resolvedFeatures.join(', ')}`);
+  print.line(`Resolved features: ${resolvedFeatures.join(', ')}`);
 
   const existingPkg = loadPackageJson();
 
@@ -269,15 +275,15 @@ function generate(): void {
   };
   for (const [fileName, content] of Object.entries(generateFiles(resolvedFeatures, cue, existingPkg))) {
     writeFileSync(fileName, content);
-    if (fileName === 'tsconfig.json') console.log(`Generated ${fileName} (extends ${tsconfigPresetOf(resolvedFeatures)}.json)`);
-    else if (fileName === 'tsconfig.test.json') console.log(`Generated ${fileName} (extends tsconfig.json and test.json)`);
-    else console.log(`Generated ${fileName}`);
+    if (fileName === 'tsconfig.json') print.line(`Generated ${fileName} (extends ${tsconfigPresetOf(resolvedFeatures)}.json)`);
+    else if (fileName === 'tsconfig.test.json') print.line(`Generated ${fileName} (extends tsconfig.json and test.json)`);
+    else print.line(`Generated ${fileName}`);
   }
 
   // Setup CUE module if cue feature is present
   if (resolvedFeatures.includes('cue')) {
     setupCueMod();
-    console.log('Setup cue.mod/');
+    print.line('Setup cue.mod/');
   }
 }
 
@@ -285,7 +291,7 @@ function validate(): void {
   const deps = loadDependencies();
 
   if (!deps) {
-    console.error('No dependencies.json found. Run: npx cue-config init');
+    print.error('No dependencies.json found. Run: npx cue-config init');
     process.exit(1);
   }
 
@@ -293,7 +299,7 @@ function validate(): void {
 
   for (const feature of deps) {
     if (!Object.hasOwn(manifest.features, feature)) {
-      console.error(`Error: Unknown feature '${feature}'`);
+      print.error(`Error: Unknown feature '${feature}'`);
       process.exit(1);
     }
   }
@@ -310,7 +316,7 @@ function validate(): void {
     }
   }
 
-  console.log('Validation passed');
+  print.line('Validation passed');
 }
 
 function setupCueMod(): void {
@@ -341,28 +347,28 @@ function validateManifest(args: string[]): void {
     : resolve(process.cwd(), 'ecosystem.manifest.json');
 
   if (!existsSync(manifestPath)) {
-    console.error(`Manifest not found: ${manifestPath}`);
+    print.error(`Manifest not found: ${manifestPath}`);
     process.exit(1);
   }
 
   const schemaPath = resolve(packageRoot, 'ecosystem/schema.cue');
   if (!existsSync(schemaPath)) {
-    console.error('Ecosystem schema not found in package');
+    print.error('Ecosystem schema not found in package');
     process.exit(1);
   }
 
-  console.log(`Validating: ${manifestPath}`);
+  print.line(`Validating: ${manifestPath}`);
 
   const result = spawnSync('cue', ['vet', '-d', '#EcosystemManifest', schemaPath, manifestPath], {
     stdio: 'inherit',
   });
 
   if (result.status !== 0) {
-    console.error('Manifest validation failed');
+    print.error('Manifest validation failed');
     process.exit(result.status ?? 1);
   }
 
-  console.log('Manifest validation passed');
+  print.line('Manifest validation passed');
 }
 
 // Ecosystem manifest types
@@ -405,7 +411,7 @@ function validateStructure(args: string[]): void {
     ? resolve(parsed['path'])
     : process.cwd();
 
-  console.log(`Validating project structure: ${projectPath}`);
+  print.line(`Validating project structure: ${projectPath}`);
 
   // Load template from ecosystem manifest (single source of truth)
   const manifest = loadEcosystemManifest();
@@ -415,10 +421,10 @@ function validateStructure(args: string[]): void {
   if (manifest?.projectTemplate) {
     requiredFiles = manifest.projectTemplate.files;
     requiredDirs = manifest.projectTemplate.dirs;
-    console.log('Using projectTemplate from ecosystem.manifest.json');
+    print.line('Using projectTemplate from ecosystem.manifest.json');
   } else {
     // Fallback defaults (should rarely be used)
-    console.log('Warning: ecosystem.manifest.json not found, using defaults');
+    print.line('Warning: ecosystem.manifest.json not found, using defaults');
     requiredFiles = ['package.json', 'tsconfig.json', 'dependencies.json', '.gitignore'];
     requiredDirs = ['src'];
   }
@@ -452,21 +458,21 @@ function validateStructure(args: string[]): void {
 
   // Print results
   if (warnings.length > 0) {
-    console.log('\nWarnings:');
+    print.line('\nWarnings:');
     for (const w of warnings) {
-      console.log(`  - ${w}`);
+      print.line(`  - ${w}`);
     }
   }
 
   if (errors.length > 0) {
-    console.log('\nErrors:');
+    print.line('\nErrors:');
     for (const e of errors) {
-      console.log(`  - ${e}`);
+      print.line(`  - ${e}`);
     }
     process.exit(1);
   }
 
-  console.log('Structure validation passed');
+  print.line('Structure validation passed');
 }
 
 // Self-generate for dogfooding
@@ -477,19 +483,19 @@ function selfGenerate(): void {
   const deps = loadDependencies(packageRoot);
 
   if (!deps) {
-    console.error('No dependencies.json found in package root');
+    print.error('No dependencies.json found in package root');
     process.exit(1);
   }
 
   const resolvedFeatures = resolveFeatures(deps, manifest);
-  console.log(`Self-generate: resolved features: ${resolvedFeatures.join(', ')}`);
+  print.line(`Self-generate: resolved features: ${resolvedFeatures.join(', ')}`);
 
   const existingPkg = loadPackageJson(packageRoot);
   const packageJson = generatePackageJson(resolvedFeatures, existingPkg);
 
   const outputPath = resolve(packageRoot, 'package.json');
   writeFileSync(outputPath, JSON.stringify(packageJson, null, 2) + '\n');
-  console.log(`Generated ${outputPath}`);
+  print.line(`Generated ${outputPath}`);
 }
 
 // ============================================================================
@@ -531,7 +537,7 @@ switch (command) {
     usage();
     break;
   default:
-    console.error(`Unknown command: ${command}`);
+    print.error(`Unknown command: ${command}`);
     usage();
     process.exit(1);
 }

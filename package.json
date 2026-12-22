@@ -93,6 +93,9 @@
   "engines": {
     "node": ">=22"
   },
+  "dependencies": {
+    "@mark1russell7/text": "^0.0.40"
+  },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@mark1russell7/api-report": "^0.5.0",
@@ -113,6 +116,10 @@
   },
   "conventions": {
     "rules": {
+      "no-console": {
+        "baseline": 0,
+        "reason": "The source has no console call: output for a person goes to the printer of @mark1russell7/text/print. A baseline of 0 holds it."
+      },
       "typed-scripts": {
         "generated": [
           "dist/**"
