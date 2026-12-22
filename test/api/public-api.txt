@@ -188,4 +188,4 @@ export declare function presetFeatures(preset: string, manifest?: FeaturesManife
 export declare function tsconfigPresetPath(name: TsconfigPreset): string;
 
 ### dist/index.d.ts#tsconfigPresets
-export declare const tsconfigPresets: readonly ["base", "esm", "cjs", "lib", "ts", "node", "node-cjs", "vite", "react", "test"];
+export declare const tsconfigPresets: readonly ['base', 'esm', 'cjs', 'lib', 'ts', 'node', 'node-cjs', 'vite', 'react', 'test'];
