@@ -1,5 +1,11 @@
 # Change history
 
+## 3.0.0
+
+### Major Changes
+
+- d410b01: The release train: the ranges of @mark1russell7/text change to a version outside the old range. This release has breaking changes.
+
 ## 2.1.9
 
 ### Patch Changes
