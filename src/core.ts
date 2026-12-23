@@ -8,12 +8,15 @@
 
 /** One feature: the other features that it needs. */
 export interface Feature {
+  /** The names of the other features that this feature needs. */
   dependencies: string[];
 }
 
 /** The content of `features.json`. */
 export interface FeaturesManifest {
+  /** The features, by name. */
   features: Record<string, Feature>;
+  /** The presets, by name. Each preset is the list of its features. */
   presets: Record<string, string[]>;
 }
 
@@ -21,6 +24,10 @@ export interface FeaturesManifest {
  * This function gives the requested features and all the features that they need (a flood
  * fill). `onUnknown` gets each requested name that is not an own key of `manifest.features`,
  * for example `constructor` or `toString` of the prototype.
+ *
+ * @param requested - The names of the features that the project asks for.
+ * @param manifest - The content of `features.json`: the features and the presets.
+ * @param onUnknown - The function that gets each requested name that is not a feature.
  */
 export function resolveFeatures(
   requested: readonly string[],
@@ -66,14 +73,23 @@ export const cueTargets: Readonly<Record<CueTarget, { readonly dir: string; read
   ignore: { dir: 'git/ignore', expression: 'patterns' },
 };
 
-/** This function gives the CUE field name of a feature (`vite-react` is `viteReact`, `node-cjs` is `nodeCjs`). */
+/**
+ * This function gives the CUE field name of a feature (`vite-react` is `viteReact`, `node-cjs` is `nodeCjs`).
+ *
+ * @param feature - The name of a feature, for example `vite-react`.
+ */
 export function featureToFieldName(feature: string): string {
   if (feature === 'vite-react') return 'viteReact';
   if (feature === 'node-cjs') return 'nodeCjs';
   return feature;
 }
 
-/** This function gives the name of the CUE file of a feature in the folder of a target. */
+/**
+ * This function gives the name of the CUE file of a feature in the folder of a target.
+ *
+ * @param feature - The name of a feature, for example `vite-react`.
+ * @param target - The output of CUE that the file is for: `package` or `ignore`.
+ */
 export function cueFileOf(feature: string, target: CueTarget): string {
   return `${target === 'package' ? featureToFieldName(feature) : feature}.cue`;
 }
@@ -81,6 +97,10 @@ export function cueFileOf(feature: string, target: CueTarget): string {
 /**
  * This function gives the CUE files that `generate` evaluates for the resolved features: `base.cue`,
  * then the file of each feature that has one. `has` tells if the folder of the target has a file.
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
+ * @param target - The output of CUE that the files are for: `package` or `ignore`.
+ * @param has - The function that tells if the folder of the target has a file.
  */
 export function cueFiles(resolvedFeatures: readonly string[], target: CueTarget, has: (file: string) => boolean): string[] {
   const files = ['base.cue'];
@@ -91,7 +111,12 @@ export function cueFiles(resolvedFeatures: readonly string[], target: CueTarget,
   return files;
 }
 
-/** This function gives the arguments of `cue eval` for the CUE files of a target. CUE starts in the folder of the target. */
+/**
+ * This function gives the arguments of `cue eval` for the CUE files of a target. CUE starts in the folder of the target.
+ *
+ * @param files - The names of the CUE files, from `cueFiles`.
+ * @param target - The output of CUE that the command gives: `package` or `ignore`.
+ */
 export function cueEvalArgs(files: readonly string[], target: CueTarget): string[] {
   return ['eval', ...files, '-e', cueTargets[target].expression, '--out', 'json'];
 }
@@ -102,9 +127,13 @@ export function cueEvalArgs(files: readonly string[], target: CueTarget): string
 
 /** A `package.json`, as JSON. */
 export interface PackageJson {
+  /** The address of the JSON Schema of the file. An editor uses it to check the file. */
   $schema?: string;
+  /** The name of the package. */
   name?: string;
+  /** The version of the package, as `MAJOR.MINOR.PATCH`. */
   version?: string;
+  /** Each other field of the file. */
   [key: string]: unknown;
 }
 
@@ -153,6 +182,9 @@ function mergeScripts(generated: Record<string, unknown>, existing: Record<strin
 /**
  * This function merges the `package.json` that CUE generated into the existing `package.json`
  * of a project. The result starts with `$schema`.
+ *
+ * @param generated - The `package.json` that CUE gave.
+ * @param existingPkg - The `package.json` of the project, or null when the project has none.
  */
 export function mergePackageJson(generated: PackageJson, existingPkg: PackageJson | null): PackageJson {
   const pkg: PackageJson = { ...existingPkg };
@@ -201,7 +233,11 @@ export function mergePackageJson(generated: PackageJson, existingPkg: PackageJso
 /** The features with a tsconfig preset. A later feature wins: it is more specific. */
 const TSCONFIG_PRIORITY: readonly string[] = ['ts', 'node', 'node-cjs', 'vite', 'react'];
 
-/** This function gives the name of the tsconfig preset of the features (`ts` when no other one applies). */
+/**
+ * This function gives the name of the tsconfig preset of the features (`ts` when no other one applies).
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
+ */
 export function tsconfigPresetOf(resolvedFeatures: readonly string[]): string {
   let selected = 'ts';
   for (const feature of TSCONFIG_PRIORITY) {
@@ -215,6 +251,8 @@ export function tsconfigPresetOf(resolvedFeatures: readonly string[]): string {
  * name. Without the `ts` feature, it gives no file. The `test` feature (opt-in) adds
  * `tsconfig.test.json`: it extends `tsconfig.json` and the preset `test.json`, which includes the
  * tests and emits nothing.
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
  */
 export function generateTsconfigFiles(resolvedFeatures: readonly string[]): Record<string, string> {
   const files: Record<string, string> = {};
@@ -234,12 +272,20 @@ export function generateTsconfigFiles(resolvedFeatures: readonly string[]): Reco
   return files;
 }
 
-/** This function gives the text of the `.gitignore` for the patterns that CUE gave. */
+/**
+ * This function gives the text of the `.gitignore` for the patterns that CUE gave.
+ *
+ * @param patterns - The patterns of the `.gitignore`, one for each line.
+ */
 export function gitignoreText(patterns: readonly string[]): string {
   return patterns.join('\n') + '\n';
 }
 
-/** This function gives the text of the `dependencies.json` that `init` and `add` write for the requested features. */
+/**
+ * This function gives the text of the `dependencies.json` that `init` and `add` write for the requested features.
+ *
+ * @param dependencies - The names of the features that the project asks for.
+ */
 export function dependenciesJsonText(dependencies: readonly string[]): string {
   const depsJson = {
     $schema: './node_modules/@mark1russell7/cue/dependencies/schema.json',
@@ -250,13 +296,19 @@ export function dependenciesJsonText(dependencies: readonly string[]): string {
 
 /** The output of CUE for one set of features: the `package.json` (`output`) and the `.gitignore` patterns (`patterns`). */
 export interface CueOutput {
+  /** The `package.json` that CUE gave (`output`). */
   packageJson: PackageJson;
+  /** The patterns of the `.gitignore` that CUE gave (`patterns`). */
   patterns: readonly string[];
 }
 
 /**
  * This function gives the files that `generate` writes, by file name, in the sequence of the CLI:
- * `package.json`, the tsconfig files, then `.gitignore`. `existingPkg` is the `package.json` of the project, or null.
+ * `package.json`, the tsconfig files, then `.gitignore`.
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
+ * @param cue - The output of CUE for the features.
+ * @param existingPkg - The `package.json` of the project, or null when the project has none.
  */
 export function generateFiles(resolvedFeatures: readonly string[], cue: CueOutput, existingPkg: PackageJson | null): Record<string, string> {
   return {
