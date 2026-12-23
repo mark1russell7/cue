@@ -16,13 +16,20 @@ export * from './core.js';
  * `test` is not a full config: `tsconfig.test.json` extends `tsconfig.json` and then `test.json`.
  */
 export const tsconfigPresets = ['base', 'esm', 'cjs', 'lib', 'ts', 'node', 'node-cjs', 'vite', 'react', 'test'];
-/** This function gives the absolute path of a tsconfig preset of the package. */
+/**
+ * This function gives the absolute path of a tsconfig preset of the package.
+ *
+ * @param name - The name of the tsconfig preset, for example `lib`.
+ */
 export function tsconfigPresetPath(name) {
     return resolve(packageRoot, 'ts', 'config', `${name}.json`);
 }
 /**
  * This function gives the features of a preset (for example `lib`) with all the features that
  * they need. It throws for an unknown preset.
+ *
+ * @param preset - The name of the preset, for example `lib`.
+ * @param manifest - The content of `features.json`. The default is the file of the package.
  */
 export function presetFeatures(preset, manifest = readFeatures()) {
     const features = Object.hasOwn(manifest.presets, preset) ? manifest.presets[preset] : undefined;

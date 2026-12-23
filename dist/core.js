@@ -9,6 +9,10 @@
  * This function gives the requested features and all the features that they need (a flood
  * fill). `onUnknown` gets each requested name that is not an own key of `manifest.features`,
  * for example `constructor` or `toString` of the prototype.
+ *
+ * @param requested - The names of the features that the project asks for.
+ * @param manifest - The content of `features.json`: the features and the presets.
+ * @param onUnknown - The function that gets each requested name that is not a feature.
  */
 export function resolveFeatures(requested, manifest, onUnknown = () => { }) {
     const resolved = new Set();
@@ -37,7 +41,11 @@ export const cueTargets = {
     package: { dir: 'npm/package', expression: 'output' },
     ignore: { dir: 'git/ignore', expression: 'patterns' },
 };
-/** This function gives the CUE field name of a feature (`vite-react` is `viteReact`, `node-cjs` is `nodeCjs`). */
+/**
+ * This function gives the CUE field name of a feature (`vite-react` is `viteReact`, `node-cjs` is `nodeCjs`).
+ *
+ * @param feature - The name of a feature, for example `vite-react`.
+ */
 export function featureToFieldName(feature) {
     if (feature === 'vite-react')
         return 'viteReact';
@@ -45,13 +53,22 @@ export function featureToFieldName(feature) {
         return 'nodeCjs';
     return feature;
 }
-/** This function gives the name of the CUE file of a feature in the folder of a target. */
+/**
+ * This function gives the name of the CUE file of a feature in the folder of a target.
+ *
+ * @param feature - The name of a feature, for example `vite-react`.
+ * @param target - The output of CUE that the file is for: `package` or `ignore`.
+ */
 export function cueFileOf(feature, target) {
     return `${target === 'package' ? featureToFieldName(feature) : feature}.cue`;
 }
 /**
  * This function gives the CUE files that `generate` evaluates for the resolved features: `base.cue`,
  * then the file of each feature that has one. `has` tells if the folder of the target has a file.
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
+ * @param target - The output of CUE that the files are for: `package` or `ignore`.
+ * @param has - The function that tells if the folder of the target has a file.
  */
 export function cueFiles(resolvedFeatures, target, has) {
     const files = ['base.cue'];
@@ -62,7 +79,12 @@ export function cueFiles(resolvedFeatures, target, has) {
     }
     return files;
 }
-/** This function gives the arguments of `cue eval` for the CUE files of a target. CUE starts in the folder of the target. */
+/**
+ * This function gives the arguments of `cue eval` for the CUE files of a target. CUE starts in the folder of the target.
+ *
+ * @param files - The names of the CUE files, from `cueFiles`.
+ * @param target - The output of CUE that the command gives: `package` or `ignore`.
+ */
 export function cueEvalArgs(files, target) {
     return ['eval', ...files, '-e', cueTargets[target].expression, '--out', 'json'];
 }
@@ -109,6 +131,9 @@ function mergeScripts(generated, existing) {
 /**
  * This function merges the `package.json` that CUE generated into the existing `package.json`
  * of a project. The result starts with `$schema`.
+ *
+ * @param generated - The `package.json` that CUE gave.
+ * @param existingPkg - The `package.json` of the project, or null when the project has none.
  */
 export function mergePackageJson(generated, existingPkg) {
     const pkg = { ...existingPkg };
@@ -162,7 +187,11 @@ export function mergePackageJson(generated, existingPkg) {
 // ============================================================================
 /** The features with a tsconfig preset. A later feature wins: it is more specific. */
 const TSCONFIG_PRIORITY = ['ts', 'node', 'node-cjs', 'vite', 'react'];
-/** This function gives the name of the tsconfig preset of the features (`ts` when no other one applies). */
+/**
+ * This function gives the name of the tsconfig preset of the features (`ts` when no other one applies).
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
+ */
 export function tsconfigPresetOf(resolvedFeatures) {
     let selected = 'ts';
     for (const feature of TSCONFIG_PRIORITY) {
@@ -176,6 +205,8 @@ export function tsconfigPresetOf(resolvedFeatures) {
  * name. Without the `ts` feature, it gives no file. The `test` feature (opt-in) adds
  * `tsconfig.test.json`: it extends `tsconfig.json` and the preset `test.json`, which includes the
  * tests and emits nothing.
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
  */
 export function generateTsconfigFiles(resolvedFeatures) {
     const files = {};
@@ -195,11 +226,19 @@ export function generateTsconfigFiles(resolvedFeatures) {
     }
     return files;
 }
-/** This function gives the text of the `.gitignore` for the patterns that CUE gave. */
+/**
+ * This function gives the text of the `.gitignore` for the patterns that CUE gave.
+ *
+ * @param patterns - The patterns of the `.gitignore`, one for each line.
+ */
 export function gitignoreText(patterns) {
     return patterns.join('\n') + '\n';
 }
-/** This function gives the text of the `dependencies.json` that `init` and `add` write for the requested features. */
+/**
+ * This function gives the text of the `dependencies.json` that `init` and `add` write for the requested features.
+ *
+ * @param dependencies - The names of the features that the project asks for.
+ */
 export function dependenciesJsonText(dependencies) {
     const depsJson = {
         $schema: './node_modules/@mark1russell7/cue/dependencies/schema.json',
@@ -209,7 +248,11 @@ export function dependenciesJsonText(dependencies) {
 }
 /**
  * This function gives the files that `generate` writes, by file name, in the sequence of the CLI:
- * `package.json`, the tsconfig files, then `.gitignore`. `existingPkg` is the `package.json` of the project, or null.
+ * `package.json`, the tsconfig files, then `.gitignore`.
+ *
+ * @param resolvedFeatures - The names of the features, with all the features that they need.
+ * @param cue - The output of CUE for the features.
+ * @param existingPkg - The `package.json` of the project, or null when the project has none.
  */
 export function generateFiles(resolvedFeatures, cue, existingPkg) {
     return {
