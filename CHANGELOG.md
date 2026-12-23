@@ -1,5 +1,11 @@
 # Change history
 
+## 2.1.8
+
+### Patch Changes
+
+- 4a824f5: Each public function has a text for each parameter, and each public record has a text for each field. A tool that is made from the types of the package shows these texts to its user. The behaviour does not change.
+
 ## 2.1.7
 
 ### Patch Changes
