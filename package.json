@@ -94,7 +94,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@mark1russell7/text": "^0.0.47"
+    "@mark1russell7/text": "^0.0.48"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
