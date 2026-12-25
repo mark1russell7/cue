@@ -1,5 +1,11 @@
 # Change history
 
+## 7.0.0
+
+### Major Changes
+
+- 7e1291b: The release train: the ranges of @mark1russell7/text change to a version outside the old range. This release has breaking changes.
+
 ## 6.0.0
 
 ### Major Changes
