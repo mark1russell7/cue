@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@mark1russell7/text':
-        specifier: ^0.0.51
-        version: 0.0.51
+        specifier: ^0.0.52
+        version: 0.0.52
     devDependencies:
       '@changesets/cli':
         specifier: ^3.1.0
@@ -391,8 +391,8 @@ packages:
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/text@0.0.51':
-    resolution: {integrity: sha512-++D+iVZhR4wkU7HT3na1UTWOXu67ClrngOQMOq1WIt914ZMqdYHb9JRye0W6bgKvM/qKCtT/fngf2+QdX8tq7A==}
+  '@mark1russell7/text@0.0.52':
+    resolution: {integrity: sha512-TvXGFPn/uNdv7NF0IiXzcqfeQCLy53S/2cjgiswPxEeYduoxtuWpa2mhTYnoYeHrk7DLd05HJutKmBEGsKqOUA==}
     engines: {node: '>=22.12'}
 
   '@oxc-project/types@0.164.0':
@@ -1195,7 +1195,7 @@ snapshots:
 
   '@mark1russell7/text@0.0.40': {}
 
-  '@mark1russell7/text@0.0.51': {}
+  '@mark1russell7/text@0.0.52': {}
 
   '@oxc-project/types@0.164.0': {}
 
