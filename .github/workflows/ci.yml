@@ -1,5 +1,5 @@
 # The CI of cue: the shared CI of mark1russell7 (reusable-ci.yml of mark1russell7/template, its
-# CI.md). The scripts build, typecheck, check:conventions and test run on Node.js 24 and 26. Then
+# CI.md). The scripts build, typecheck, check:conventions, check:api and test run on Node.js 24 and 26. Then
 # the CLI starts, and npm pack --dry-run shows the files of the tarball.
 name: CI
 
@@ -27,7 +27,8 @@ jobs:
       # The action setup-cue of the template installs it from a cache, or with retries and a sha256 check.
       cue-version: "0.15.1"
       # The install also starts "prepare", which builds dist/ (other repositories install cue from git)
-      scripts: build typecheck check:conventions test
+      # check:api also starts the check of the version bump of an API change in a pull request
+      scripts: build typecheck check:conventions check:api test
       node-versions: '["24", "26"]'
       # The CLI starts, and npm pack shows the files of the tarball. Then the record of cue eval of the
       # site gets a check: it is the output of the CUE files of this commit.
