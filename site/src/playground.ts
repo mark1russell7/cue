@@ -70,6 +70,7 @@ export class Playground {
           { type: "button", class: "feature", "data-feature": feature, style: `--h: ${hueOf(feature)}` },
           h("span", { class: "box", "aria-hidden": "true" }),
           h("span", { class: "fname" }, feature),
+          " ",
           h("span", { class: "why" }, deps.length > 0 ? `needs ${deps.join(", ")}` : "needs nothing"),
         );
         button.addEventListener("click", () => this.toggle(feature));
@@ -178,7 +179,7 @@ export class Playground {
       } else {
         why.textContent = deps.length > 0 ? `needs ${deps.join(", ")}` : "needs nothing";
       }
-      button.setAttribute("aria-label", `${feature}: ${state === "on" ? "on" : state === "implied" ? "included" : "off"}, ${why.textContent}`);
+      button.setAttribute("aria-label", `${feature} ${why.textContent}. State: ${state === "on" ? "on" : state === "implied" ? "included" : "off"}`);
     }
     byId("feature-count").textContent = `${this.requested.length} on, ${resolved.length - this.requested.length} included`;
     byId("commands").textContent = commandsOf(this.requested, manifest).join("\n");
