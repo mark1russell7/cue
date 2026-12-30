@@ -1,5 +1,11 @@
 # Change history
 
+## 9.0.0
+
+### Major Changes
+
+- 3fc03c3: The release train: the ranges of @mark1russell7/text change to a version outside the old range. This release has breaking changes.
+
 ## 8.0.1
 
 ### Patch Changes
